@@ -2,6 +2,7 @@ from fastapi import FastAPI, Depends, HTTPException, status, Header, UploadFile,
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from typing import List, Optional
+from datetime import datetime
 import httpx
 import bcrypt
 import base64
@@ -10,6 +11,7 @@ from PIL import Image
 
 from .config import settings
 from .database import get_db, engine
+from .stock_service import stock_price_service
 from .models import (
     User, Account, CreditScore, Insight, Transaction, Stock,
     UserResponse, UserLogin, RiskProfileUpdate,
@@ -260,10 +262,30 @@ async def get_portfolio(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """Get user's stock portfolio with calculations."""
+    """Get user's stock portfolio with live price updates."""
     stocks = db.query(Stock).filter(Stock.user_id == current_user.id).all()
 
-    # Calculate metrics for each stock
+    if not stocks:
+        return PortfolioSummary(
+            total_value=0.0,
+            total_cost=0.0,
+            total_gain=0.0,
+            gain_percentage=0.0,
+            stocks=[],
+            sector_allocation={}
+        )
+
+    symbols = [stock.symbol for stock in stocks]
+    live_prices = stock_price_service.get_multiple_prices(symbols)
+
+    for stock in stocks:
+        live_price = live_prices.get(stock.symbol)
+        if live_price and stock_price_service.should_update_price(stock.last_updated):
+            stock.current_price = live_price
+            stock.last_updated = datetime.now()
+
+    db.commit()
+
     stock_responses = []
     total_value = 0.0
     total_cost = 0.0
@@ -295,11 +317,9 @@ async def get_portfolio(
         total_value += market_value
         total_cost += cost_basis
 
-        # Sector allocation
         if stock.sector:
             sector_values[stock.sector] = sector_values.get(stock.sector, 0.0) + market_value
 
-    # Calculate sector percentages
     sector_allocation = {}
     if total_value > 0:
         for sector, value in sector_values.items():
@@ -322,7 +342,7 @@ async def analyze_portfolio(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """Generate AI insights for stock portfolio."""
+    """Generate AI insights for stock portfolio with live prices."""
     db.query(Insight).filter(
         Insight.user_id == current_user.id,
         Insight.type == "investment"
@@ -334,7 +354,17 @@ async def analyze_portfolio(
     if not stocks:
         return {"insights": [], "message": "No stocks in portfolio"}
 
-    # Calculate portfolio metrics
+    symbols = [stock.symbol for stock in stocks]
+    live_prices = stock_price_service.get_multiple_prices(symbols)
+
+    for stock in stocks:
+        live_price = live_prices.get(stock.symbol)
+        if live_price and stock_price_service.should_update_price(stock.last_updated):
+            stock.current_price = live_price
+            stock.last_updated = datetime.now()
+
+    db.commit()
+
     total_value = 0.0
     total_cost = 0.0
     sector_values = {}
