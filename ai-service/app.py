@@ -6,6 +6,7 @@ import uvicorn
 from ai_models import insight_generator
 import base64
 import json
+import os
 
 app = FastAPI(title="WealthWise AI Service", version="1.0.0")
 
@@ -97,8 +98,7 @@ async def analyze_portfolio(request: PortfolioRequest):
     try:
         import google.generativeai as genai
 
-        # Configure Gemini
-        genai.configure(api_key="AIzaSyDRjylPcJhit7-l_s-uNnV28UERQkwCbY8")
+        genai.configure(api_key=os.getenv('GOOGLE_GEMINI_API_KEY'))
         model = genai.GenerativeModel('gemini-pro')
 
         portfolio = request.portfolio_data
@@ -190,19 +190,17 @@ async def analyze_document(
     try:
         import google.generativeai as genai
 
-        # Configure Gemini
-        genai.configure(api_key="AIzaSyDRjylPcJhit7-l_s-uNnV28UERQkwCbY8")
+        genai.configure(api_key=os.getenv('GOOGLE_GEMINI_API_KEY'))
         model = genai.GenerativeModel('gemini-1.5-flash')
 
         # Read document
         contents = await document.read()
 
-        # Parse user context
         context_data = {}
         if user_context:
             try:
-                context_data = eval(user_context)
-            except:
+                context_data = json.loads(user_context)
+            except json.JSONDecodeError:
                 pass
 
         # Create enhanced prompt for Gemini - Credit Karma style

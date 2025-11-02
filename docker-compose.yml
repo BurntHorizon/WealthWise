@@ -23,6 +23,7 @@ services:
     build: ./ai-service
     container_name: wealthwise-ai
     environment:
+      - GOOGLE_GEMINI_API_KEY=${GOOGLE_GEMINI_API_KEY}
       - HUGGINGFACE_TOKEN=${HUGGINGFACE_TOKEN}
       - AI_MODEL_NAME=${AI_MODEL_NAME}
     ports:
