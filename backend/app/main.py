@@ -12,7 +12,7 @@ from .config import settings
 from .database import get_db, engine
 from .models import (
     User, Account, CreditScore, Insight, Transaction, Stock,
-    UserResponse, UserLogin,
+    UserResponse, UserLogin, RiskProfileUpdate,
     AccountResponse, CreditScoreResponse, InsightResponse,
     TransactionResponse, DashboardResponse, StockResponse, PortfolioSummary, Base
 )
@@ -81,8 +81,33 @@ async def login(credentials: UserLogin, db: Session = Depends(get_db)):
     if not user or not verify_password(credentials.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
-    # Return user data for session
     return user
+
+@app.get("/api/risk-profile", response_model=UserResponse)
+async def get_risk_profile(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Get user's risk profile."""
+    return current_user
+
+@app.put("/api/risk-profile")
+async def update_risk_profile(
+    profile: RiskProfileUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Update user's risk tolerance and volatility threshold."""
+    current_user.risk_tolerance = profile.risk_tolerance
+    current_user.volatility_threshold = profile.volatility_threshold
+    db.commit()
+    db.refresh(current_user)
+
+    return {
+        "message": "Risk profile updated successfully",
+        "risk_tolerance": current_user.risk_tolerance,
+        "volatility_threshold": current_user.volatility_threshold
+    }
 
 # Account routes
 
@@ -165,7 +190,9 @@ async def generate_insights(
         "credit_score": credit_score.score if credit_score else 700,
         "monthly_spending": 1500,
         "savings_rate": 15,
-        "debt": total_debt
+        "debt": total_debt,
+        "risk_tolerance": current_user.risk_tolerance or 'moderate',
+        "volatility_threshold": current_user.volatility_threshold or 50
     }
 
     try:
@@ -340,10 +367,11 @@ async def analyze_portfolio(
         "total_gain": total_value - total_cost,
         "gain_percentage": ((total_value - total_cost) / total_cost * 100) if total_cost > 0 else 0.0,
         "holdings": holdings,
-        "sector_allocation": sector_values
+        "sector_allocation": sector_values,
+        "risk_tolerance": current_user.risk_tolerance or 'moderate',
+        "volatility_threshold": current_user.volatility_threshold or 50
     }
 
-    # Call AI service to generate FRESH insights
     try:
         async with httpx.AsyncClient() as client:
             response = await client.post(
@@ -488,7 +516,9 @@ async def analyze_document(
             "total_balance": total_balance,
             "total_debt": total_debt,
             "net_worth": total_balance - total_debt,
-            "num_accounts": len(accounts)
+            "num_accounts": len(accounts),
+            "risk_tolerance": current_user.risk_tolerance or 'moderate',
+            "volatility_threshold": current_user.volatility_threshold or 50
         }
 
         # Call AI service with document and context

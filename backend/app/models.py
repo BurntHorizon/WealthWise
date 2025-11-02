@@ -15,6 +15,8 @@ class User(Base):
     email = Column(String, unique=True, index=True, nullable=False)
     password_hash = Column(String, nullable=False)
     full_name = Column(String)
+    risk_tolerance = Column(String, default='moderate')
+    volatility_threshold = Column(Integer, default=50)
     created_at = Column(DateTime, default=func.now())
 
     # Relationships
@@ -113,10 +115,16 @@ class UserResponse(BaseModel):
     id: int
     email: str
     full_name: Optional[str]
+    risk_tolerance: Optional[str] = 'moderate'
+    volatility_threshold: Optional[int] = 50
     created_at: datetime
 
     class Config:
         from_attributes = True
+
+class RiskProfileUpdate(BaseModel):
+    risk_tolerance: str
+    volatility_threshold: int
 
 class Token(BaseModel):
     access_token: str

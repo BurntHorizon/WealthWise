@@ -9,7 +9,8 @@ import {
   AlertCircle,
   LogOut,
   BookOpen,
-  PieChart
+  PieChart,
+  Settings
 } from 'lucide-react';
 import { getDashboard, generateInsights, logout } from '../services/api';
 import Overview from './Overview';
@@ -18,6 +19,7 @@ import CreditScore from './CreditScore';
 import Insights from './Insights';
 import FinancialEducation from './FinancialEducation';
 import StockPortfolio from './StockPortfolio';
+import RiskToleranceSettings from './RiskToleranceSettings';
 
 const Dashboard = ({ onLogout }) => {
   const [activeTab, setActiveTab] = useState('overview');
@@ -68,6 +70,7 @@ const Dashboard = ({ onLogout }) => {
     { id: 'credit', label: 'Credit Score', icon: TrendingUp },
     { id: 'insights', label: 'AI Insights', icon: Lightbulb },
     { id: 'education', label: 'Financial Education', icon: BookOpen },
+    { id: 'settings', label: 'Risk Settings', icon: Settings },
   ];
 
   if (loading) {
@@ -170,6 +173,7 @@ const Dashboard = ({ onLogout }) => {
           {activeTab === 'credit' && <CreditScore creditScore={dashboardData?.credit_score} />}
           {activeTab === 'insights' && <Insights insights={dashboardData?.recent_insights || []} />}
           {activeTab === 'education' && <FinancialEducation />}
+          {activeTab === 'settings' && <RiskToleranceSettings />}
         </div>
       </main>
     </div>

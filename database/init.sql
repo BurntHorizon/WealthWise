@@ -5,6 +5,8 @@ CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(255) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     full_name VARCHAR(255),
+    risk_tolerance VARCHAR(20) DEFAULT 'moderate',
+    volatility_threshold INTEGER DEFAULT 50,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
