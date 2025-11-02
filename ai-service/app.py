@@ -26,6 +26,8 @@ class UserFinancialData(BaseModel):
     savings_rate: float = 0
     debt: float = 0
     transactions: Optional[List[Dict]] = []
+    risk_tolerance: Optional[str] = 'moderate'
+    volatility_threshold: Optional[int] = 50
 
 class InsightRequest(BaseModel):
     user_data: UserFinancialData

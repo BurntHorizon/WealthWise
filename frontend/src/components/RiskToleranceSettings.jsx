@@ -126,7 +126,6 @@ const RiskToleranceSettings = () => {
                         />
                         <div className="risk-option-content">
                             <strong>Conservative</strong>
-                            <span className="risk-icon">🛡️</span>
                         </div>
                     </label>
 
@@ -140,7 +139,6 @@ const RiskToleranceSettings = () => {
                         />
                         <div className="risk-option-content">
                             <strong>Moderate</strong>
-                            <span className="risk-icon">⚖️</span>
                         </div>
                     </label>
 
@@ -154,7 +152,6 @@ const RiskToleranceSettings = () => {
                         />
                         <div className="risk-option-content">
                             <strong>Aggressive</strong>
-                            <span className="risk-icon">🚀</span>
                         </div>
                     </label>
                 </div>
